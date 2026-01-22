@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useAllDataStore } from '../stores'
+
 // 侧边栏导航数据
 const list = ref([
   {
@@ -48,14 +50,28 @@ const list = ref([
 // 根据有无子菜单 筛选导航项
 const noChildren = computed(() => list.value.filter((item) => !item.children))
 const hasChildren = computed(() => list.value.filter((item) => item.children))
+
+// 获取全局状态
+const store = useAllDataStore()
+// 控制侧边栏是否折叠
+const isCollapse = computed(() => store.state.isCollapse)
+// 控制侧边栏宽度
+const width = computed(() => (isCollapse.value ? '64px' : '150px'))
 </script>
 
 <template>
-  <el-aside width="180px">
+  <el-aside :width="width">
     <!-- 侧边栏导航菜单 -->
     <!-- 代办——可以使用el-tree来重构 -->
-    <el-menu background-color="#545c64" text-color="#fff">
-      <h3>后台管理系统</h3>
+    <el-menu
+      background-color="#545c64"
+      text-color="#fff"
+      :collapse="isCollapse"
+      :collapse-transition="false"
+      
+    >
+      <h3 v-show="isCollapse">后台</h3>
+      <h3 v-show="!isCollapse">后台管理系统</h3>
       <!-- 无子菜单导航项 -->
       <el-menu-item
         v-for="item in noChildren"
@@ -95,6 +111,7 @@ const hasChildren = computed(() => list.value.filter((item) => item.children))
   width: 18px;
   height: 18px;
   margin-right: 8px;
+  flex-shrink: 0;
 }
 .el-menu {
   height: 100%;

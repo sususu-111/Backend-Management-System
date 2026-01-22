@@ -1,14 +1,23 @@
 <script setup lang="ts">
+import { useAllDataStore } from '../stores'
+
 const getImageUrl = (user: string) => {
   return new URL(`../assets/images/${user}.png`, import.meta.url).href
 }
+
+const store = useAllDataStore()
 </script>
 
 <template>
   <div class="header">
     <!-- 左侧 侧边栏按钮 -->
     <div class="l-content">
-      <el-button class="icons" icon="menu" size="small" />
+      <el-button
+        class="icons"
+        icon="menu"
+        size="small"
+        @click="store.state.isCollapse = !store.state.isCollapse"
+      />
       <!-- 面包屑 -->
       <el-breadcrumb separator="/" class="bread">
         <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
@@ -16,7 +25,7 @@ const getImageUrl = (user: string) => {
     </div>
     <!-- 右侧 用户信息及其他操作 -->
     <div class="r-content">
-      <el-dropdown>
+      <el-dropdown trigger="click">
         <span class="el-dropdown-link">
           <img :src="getImageUrl('user')" class="user" />
         </span>
@@ -59,7 +68,7 @@ const getImageUrl = (user: string) => {
   }
 }
 :deep(.bread span) {
-      color: #fff !important;
-      cursor: pointer !important;
-    }
+  color: #fff !important;
+  cursor: pointer !important;
+}
 </style>
