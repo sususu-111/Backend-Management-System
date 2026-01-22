@@ -1,7 +1,28 @@
 <script setup></script>
 
 <template>
-  <div>Main</div>
+  <div class="common-layout">
+    <el-container class="lay-container">
+      <!-- 自定义左侧导航栏组件 -->
+      <common-aside />
+      <el-container>
+        <el-header>
+          <!-- 自定义头部组件 -->
+          <common-header />
+        </el-header>
+        <!-- 主要内容 -->
+        <el-main class="right-main"> main </el-main>
+      </el-container>
+    </el-container>
+  </div>
 </template>
 
-<style scoped></style>
+<style scoped lang="less">
+.common-layout,
+.lay-container {
+  height: 100%;
+}
+.el-header {
+  background-color: #333;
+}
+</style>
