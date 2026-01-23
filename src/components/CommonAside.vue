@@ -68,7 +68,6 @@ const width = computed(() => (isCollapse.value ? '64px' : '150px'))
       text-color="#fff"
       :collapse="isCollapse"
       :collapse-transition="false"
-      
     >
       <h3 v-show="isCollapse">后台</h3>
       <h3 v-show="!isCollapse">后台管理系统</h3>
