@@ -1,31 +1,26 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import axios from 'axios'
+
 // 获取用户图片路径
 const getImageUrl = (user: string) => {
   return new URL(`../assets/images/${user}.png`, import.meta.url).href
 }
 
 // 表格数据
-const tableData = ref([
-  {
-    name: 'Java',
-    todayBuy: 100,
-    monthBuy: 200,
-    totalBuy: 300,
-  },
-  {
-    name: 'Python',
-    todayBuy: 100,
-    monthBuy: 200,
-    totalBuy: 300,
-  },
-])
+const tableData = ref([])
+const tableLabel = ref({})
 
-const tableLabel = ref({
-  name: '课程',
-  todayBuy: '今日购买',
-  monthBuy: '本月购买',
-  totalBuy: '总购买',
+// 模拟获取表格数据
+axios({
+  method: 'get',
+  url: '/api/home/getTableData',
+}).then((res) => {
+  if (res.data.code === 200) {
+    tableData.value = res.data.data.tableData
+    tableLabel.value = res.data.data.tableLabel
+    console.log(tableData.value, tableLabel.value)
+  }
 })
 </script>
 
@@ -46,6 +41,7 @@ const tableLabel = ref({
           <p>上次登陆地点:<span>北京</span></p>
         </div>
       </el-card>
+      <!-- 其他信息卡片 -->
       <el-card shadow="hover" class="user-table">
         <el-table :data="tableData" border>
           <el-table-column
@@ -96,7 +92,7 @@ const tableLabel = ref({
       font-size: 14px;
       color: #999;
       span {
-        margin-left: 10px;
+        margin-left: 30px;
         color: #666;
       }
     }
