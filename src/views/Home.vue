@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import axios from 'axios'
+import { onMounted, ref } from 'vue'
+import { getTableAPI } from '@/api/home'
 
 // 获取用户图片路径
 const getImageUrl = (user: string) => {
@@ -12,15 +12,14 @@ const tableData = ref([])
 const tableLabel = ref({})
 
 // 模拟获取表格数据
-axios({
-  method: 'get',
-  url: '/api/home/getTableData',
-}).then((res) => {
-  if (res.data.code === 200) {
-    tableData.value = res.data.data.tableData
-    tableLabel.value = res.data.data.tableLabel
-    console.log(tableData.value, tableLabel.value)
-  }
+const getTableData = async () => {
+  const res = await getTableAPI()
+  tableData.value = res.tableData
+  tableLabel.value = res.tableLabel
+}
+
+onMounted(() => {
+  getTableData()
 })
 </script>
 
