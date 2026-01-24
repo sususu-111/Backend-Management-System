@@ -3,7 +3,7 @@ export default {
   getTableData: () => {
     return {
       code: 200,
-      message: 'Success',
+      message: '获取品牌购买数据成功',
       data: {
         tableData: [
           {
