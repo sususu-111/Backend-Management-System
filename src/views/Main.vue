@@ -1,7 +1,6 @@
 <script setup>
 import CommonAside from '@/components/CommonAside.vue'
 import CommonHeader from '@/components/CommonHeader.vue'
-import Home from './Home.vue'
 </script>
 
 <template>
@@ -16,7 +15,7 @@ import Home from './Home.vue'
         </el-header>
         <!-- 主要内容 -->
         <el-main class="right-main">
-          <home />
+          <router-view></router-view>
         </el-main>
       </el-container>
     </el-container>
