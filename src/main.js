@@ -7,7 +7,7 @@ import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 // 引入pinia
 import { createPinia } from 'pinia'
 // 引入mockjs
-import '@/api/mock.js'
+// import '@/api/mock.js'
 
 const pinia = createPinia()
 const app = createApp(App)

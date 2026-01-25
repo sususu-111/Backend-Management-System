@@ -1,4 +1,4 @@
-import requset from './request'
+import request from './request'
 
 /**
  * mock为false用的是mockData里的模拟数据
@@ -9,11 +9,28 @@ import requset from './request'
  * 无需用到mockData中的数据也不需要引入mock.js
  */
 
-// 获取首页统计数据
+// 默认 mock:true
+
+// 获取首页左侧表格数据
 export function getTableAPI() {
-  return requset({
+  return request({
     url: '/home/getTableData',
     method: 'GET',
-    mock: true,
   })
 }
+
+// 获取首页右侧订单数据
+export function getCountAPI() {
+  return request({
+    url: '/home/getCountData',
+    method: 'GET',
+  })
+}
+// 获取首页右侧echarts数据
+export function getChartAPI() {
+  return request({
+    url: '/home/getChartData',
+    method: 'GET',
+  })
+}
+
