@@ -30,3 +30,12 @@ export function delUserAPI(data) {
     data,
   })
 }
+
+// 添加用户
+export function addUserAPI(data) {
+  return request({
+    url: '/user/addUserData',
+    method: 'POST',
+    data
+  })
+}

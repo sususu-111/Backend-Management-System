@@ -9,3 +9,4 @@ Mock.mock(/api\/home\/getChartData/, 'get', homeAPI.getChartData)
 
 Mock.mock(/api\/user\/getUserData/, 'get', userAPI.getUserList)
 Mock.mock(/api\/user\/delUserData/, 'get', userAPI.deleteUser)
+Mock.mock(/api\/user\/addUserData/, 'post', userAPI.createUser)
