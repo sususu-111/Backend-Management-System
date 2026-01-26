@@ -23,6 +23,6 @@ const EnvConfig = {
 export default {
   env,
   // 是否使用mock模拟数据
-  mock: true,
+  mock: false,
   ...EnvConfig[env],
 }

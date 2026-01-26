@@ -1,6 +1,6 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { getUserAPI } from '../api/user'
+import { getUserAPI, delUserAPI } from '../api/user'
 
 // 表单标题数据
 const tableLabel = reactive([
@@ -64,12 +64,27 @@ const pageChange = (page) => {
   getUserData()
 }
 
+// 删除用户
+const delUser = (val) => {
+  ElMessageBox.confirm('确定要删除该用户吗？', 'Warning', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+  }).then(async () => {
+    await delUserAPI({ id: val.id })
+    ElMessage({ message: '删除成功', type: 'success' })
+    // 删除成功再次获取用户列表数据
+    await getUserData()
+  })
+}
+
 onMounted(() => {
   getUserData()
 })
 </script>
 
 <template>
+  <!-- 头部——搜索框 -->
   <div class="user-header">
     <el-button type="primary">新增</el-button>
     <el-form :inline="true" :model="formInline">
@@ -84,6 +99,7 @@ onMounted(() => {
       </el-form-item>
     </el-form>
   </div>
+  <!-- 中部——用户列表 -->
   <div class="table">
     <el-table :data="userList" style="width: 100%">
       <el-table-column
@@ -95,12 +111,15 @@ onMounted(() => {
         :width="item.width ? item.width : 125"
       />
       <el-table-column label="操作">
-        <template #default>
+        <template #default="scope">
           <el-button type="primary" size="small">编辑</el-button>
-          <el-button type="danger" size="small">删除</el-button>
+          <el-button type="danger" size="small" @click="delUser(scope.row)">
+            删除
+          </el-button>
         </template>
       </el-table-column>
     </el-table>
+    <!-- 分页器 -->
     <el-pagination
       class="pager"
       background

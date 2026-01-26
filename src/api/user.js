@@ -10,12 +10,23 @@ import request from './request'
  */
 
 // 默认 mock:true
+
+// 获取用户数据列表
 export function getUserAPI(data) {
   return request({
     url: '/user/getUserData',
     method: 'GET',
     // request.js添加了options.params = options.data 的配置
     // 这里就不需要使用params了
+    data,
+  })
+}
+
+// 删除用户数据
+export function delUserAPI(data) {
+  return request({
+    url: '/user/delUserData',
+    method: 'GET',
     data,
   })
 }
