@@ -1,6 +1,6 @@
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
-import { getUserAPI, delUserAPI, addUserAPI } from '../api/user'
+import { ref, reactive, onMounted, nextTick } from 'vue'
+import { getUserAPI, delUserAPI, addUserAPI, editUserAPI } from '../api/user'
 
 // 表单标题数据
 const tableLabel = reactive([
@@ -110,21 +110,40 @@ const onSubmit = () => {
   // 进行表单校验规则判断
   userForm.value.validate(async (validate) => {
     if (validate) {
+      // 空数据接收接口返回结果
       let res = null
       // 判断是新增还是编辑
       if (action.value === 'add') {
         res = await addUserAPI(formUser)
+      } else {
+        res = await editUserAPI(formUser)
       }
       // 接口调用成功时更新数据并关闭表单
       if (res) {
         handleCancel()
-        ElMessage.success('添加成功')
+        ElMessage.success(action.value === 'add' ? '添加成功' : '修改成功')
         getUserData()
       }
     } else {
       ElMessage.error('请输入正确的内容')
     }
   })
+}
+
+// 编辑用户信息功能
+const handleEdit = (val) => {
+  action.value = 'edit'
+  dialogVisible.value = true
+  // 解决DOM渲染问题
+  nextTick(() => {
+    Object.assign(formUser, { ...val })
+  })
+}
+
+// 打开对话框弹窗
+const handleAdd = () => {
+  action.value = 'add'
+  dialogVisible.value = true
 }
 
 onMounted(() => {
@@ -135,13 +154,11 @@ onMounted(() => {
 <template>
   <!-- 头部——搜索框 -->
   <div class="user-header">
-    <el-button type="primary" @click.sync="dialogVisible = true">
-      新增
-    </el-button>
+    <el-button type="primary" @click="handleAdd">新增</el-button>
     <el-form :inline="true" :model="formInline">
       <el-form-item>
         <el-input
-          placeholder="请输入用户名"
+          placeholder="请输入要搜索的用户名"
           v-model="formInline.keyWords"
         ></el-input>
       </el-form-item>
@@ -163,7 +180,9 @@ onMounted(() => {
       />
       <el-table-column label="操作">
         <template #default="scope">
-          <el-button type="primary" size="small">编辑</el-button>
+          <el-button type="primary" size="small" @click="handleEdit(scope.row)"
+            >编辑</el-button
+          >
           <el-button type="danger" size="small" @click="delUser(scope.row)">
             删除
           </el-button>
@@ -180,7 +199,7 @@ onMounted(() => {
       @current-change="pageChange"
     />
   </div>
-  <!-- 新增用户弹框 -->
+  <!-- 新增/编辑用户弹框 -->
   <el-dialog
     v-model="dialogVisible"
     :title="action === 'add' ? '新增用户' : '编辑用户'"
@@ -207,8 +226,8 @@ onMounted(() => {
         <el-col :span="12">
           <el-form-item class="select-clearn" label="性别" prop="sex">
             <el-select v-model="formUser.sex" placeholder="请选择">
-              <el-option label="男" value="1" />
-              <el-option label="女" value="0" />
+              <el-option label="男" :value="1" />
+              <el-option label="女" :value="0" />
             </el-select>
           </el-form-item>
         </el-col>
@@ -243,6 +262,9 @@ onMounted(() => {
 .user-header {
   display: flex;
   justify-content: space-between;
+  .el-form-item {
+    margin-right: 10px;
+  }
 }
 .table {
   position: relative;

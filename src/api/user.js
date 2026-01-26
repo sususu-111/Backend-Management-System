@@ -39,3 +39,12 @@ export function addUserAPI(data) {
     data
   })
 }
+
+// 修改用户信息
+export function editUserAPI(data) {
+  return request({
+    url: '/user/editUserData',
+    method: 'POST',
+    data
+  })
+}
