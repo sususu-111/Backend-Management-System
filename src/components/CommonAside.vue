@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useAllDataStore } from '../stores'
+import { useRoute, useRouter } from 'vue-router'
 
 // 侧边栏导航数据
 const list = ref([
@@ -57,6 +58,18 @@ const store = useAllDataStore()
 const isCollapse = computed(() => store.state.isCollapse)
 // 控制侧边栏宽度
 const width = computed(() => (isCollapse.value ? '64px' : '150px'))
+
+// 路由跳转
+const router = useRouter()
+const route = useRoute()
+const handleMenu = (val) => {
+  store.selectMenu(val)
+  router.push(val.path)
+}
+
+// 设置高亮的菜单(解决首屏刷新首页菜单不高亮)
+// 或者这样设置:default-active="route.path"
+const activeMenu = computed(() => route.path)
 </script>
 
 <template>
@@ -68,6 +81,7 @@ const width = computed(() => (isCollapse.value ? '64px' : '150px'))
       text-color="#fff"
       :collapse="isCollapse"
       :collapse-transition="false"
+      :default-active="activeMenu"
     >
       <h3 v-show="isCollapse">后台</h3>
       <h3 v-show="!isCollapse">后台管理系统</h3>
@@ -76,6 +90,7 @@ const width = computed(() => (isCollapse.value ? '64px' : '150px'))
         v-for="item in noChildren"
         :key="item.path"
         :index="item.path"
+        @click="handleMenu(item)"
       >
         <component class="icon" :is="item.icon"></component>
         <span>{{ item.label }}</span>
@@ -95,6 +110,7 @@ const width = computed(() => (isCollapse.value ? '64px' : '150px'))
             v-for="subitem in item.children"
             :key="subitem.path"
             :index="subitem.path"
+            @click="handleMenu(subitem)"
           >
             <component class="icon" :is="subitem.icon"></component>
             <span>{{ subitem.label }}</span>

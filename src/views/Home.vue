@@ -163,11 +163,11 @@ onMounted(() => {
 })
 
 // 在组件销毁时销毁echarts图表，避免内存泄漏
-onUnmounted(() => {
-  if (orderChart) orderChart.dispose()
-  if (userChart) userChart.dispose()
-  if (videoChart) videoChart.dispose()
-})
+// onUnmounted(() => {
+//   if (orderChart) orderChart.dispose()
+//   if (userChart) userChart.dispose()
+//   if (videoChart) videoChart.dispose()
+// })
 </script>
 
 <template>
@@ -222,16 +222,16 @@ onUnmounted(() => {
         </el-card>
       </div>
       <!-- 折线图 -->
-      <div ref="orderEchart" style="height: 230px" class="top-echart"></div>
+      <div ref="orderEchart" style="height: 220px" class="top-echart"></div>
       <!-- 柱状图 饼状图 -->
       <div class="graph">
         <!-- 柱状图 -->
         <el-card shadow="hover">
-          <div ref="userEchart" style="height: 250px"></div>
+          <div ref="userEchart" style="height: 240px"></div>
         </el-card>
         <!-- 饼状图 -->
         <el-card shadow="hover">
-          <div ref="videoEchart" style="height: 250px"></div>
+          <div ref="videoEchart" style="height: 240px"></div>
         </el-card>
       </div>
     </el-col>
