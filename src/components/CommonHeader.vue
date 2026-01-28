@@ -1,11 +1,21 @@
 <script setup lang="ts">
 import { useAllDataStore } from '../stores'
+import { useRouter } from 'vue-router'
 
 const getImageUrl = (user: string) => {
   return new URL(`../assets/images/${user}.png`, import.meta.url).href
 }
 
 const store = useAllDataStore()
+
+// 退出登录
+const router = useRouter()
+const logout = () => {
+  // 调用清理路由方法
+  store.clean()
+  ElMessage.success('已退出登录状态')
+  router.push('/login')
+}
 </script>
 
 <template>
@@ -35,7 +45,9 @@ const store = useAllDataStore()
             <el-dropdown-item>个人中心</el-dropdown-item>
             <el-dropdown-item>修改密码</el-dropdown-item>
             <el-dropdown-item>项目地址</el-dropdown-item>
-            <el-dropdown-item divided>退出登录</el-dropdown-item>
+            <el-dropdown-item divided @click="logout">
+              退出登录
+            </el-dropdown-item>
           </el-dropdown-menu>
         </template>
       </el-dropdown>

@@ -131,5 +131,17 @@ export const useAllDataStore = defineStore('allData', () => {
     })
   }
 
-  return { state, selectMenu, updateTags, updateMenuList, addMenu }
+  // 清空路由列表 并重置state为初始状态
+  function clean() {
+    // 清空路由列表
+    state.value.routerList.forEach((item) => {
+      // 调用路由实例的removeRoute方法删除路由
+      if (item) item()
+      // 重置state为初始状态
+      state.value = initState()
+      localStorage.removeItem('store')
+    })
+  }
+
+  return { state, selectMenu, updateTags, updateMenuList, addMenu, clean }
 })
