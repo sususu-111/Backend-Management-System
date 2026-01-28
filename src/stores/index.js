@@ -14,6 +14,10 @@ function initState() {
       },
     ],
     currentMenu: null,
+    menuList: [],
+    token: '',
+    // 路由列表
+    routerList: [],
   }
 }
 export const useAllDataStore = defineStore('allData', () => {
@@ -37,5 +41,73 @@ export const useAllDataStore = defineStore('allData', () => {
     state.value.tags.splice(index, 1)
   }
 
-  return { state, selectMenu, updateTags }
+  // 更新菜单列表
+  function updateMenuList(menuList) {
+    state.value.menuList = menuList
+  }
+
+  // 处理菜单路由 实现权限控制
+  function addMenu(router) {
+    const menu = state.value.menuList
+    /**
+     * 使用Vite的import.meta.glob方法批量导入../views/目录下所有.vue文件
+     * 返回一个对象，键 是文件路径，值 是动态导入函数
+     * 可以实现按需加载，提高应用性能
+     *  */
+    const module = import.meta.glob('../views/**/*.vue')
+    // routeArr用于存储处理后的路由配置
+    const routeArr = []
+
+    // 遍历菜单列表，处理子路由
+    menu.forEach((item) => {
+      try {
+        if (item.children) {
+          item.children.forEach((val) => {
+            let url = `../views/${val.url}.vue`
+            if (module[url]) {
+              // 处理动态导入的组件  路由就知道要渲染哪个组件
+              val.component = module[url]
+              routeArr.push(val)
+            } else {
+              console.warn(`组件路径不存在: ${url}`)
+            }
+          })
+        } else {
+          let url = `../views/${item.url}.vue`
+          if (module[url]) {
+            item.component = module[url]
+            routeArr.push(item)
+          } else {
+            console.warn(`组件路径不存在: ${url}`)
+          }
+        }
+      } catch (error) {
+        console.error('处理路由时出错:', error)
+      }
+    })
+    // 清空之前的路由配置 避免路由累积
+    state.value.routerList = []
+    console.log(router.getRoutes())
+    let routers = router.getRoutes()
+    // 遍历已有的路由，删除非main和login的路由
+    routers.forEach((item) => {
+      if (item.name === 'main' || item.name === 'login') {
+        // 保留main和login路由 不删除
+        return
+      } else {
+        router.removeRoute(item.name)
+      }
+    })
+    // 遍历处理后的路由数组，添加到路由实例中
+    routeArr.forEach((item) => {
+      try {
+        const routeInfo = router.addRoute('main', item)
+        state.value.routerList.push(routeInfo)
+      } catch (error) {
+        console.error('添加路由时出错:', error)
+      }
+    })
+  }
+
+  return { state, selectMenu, updateTags, updateMenuList, addMenu }
 })

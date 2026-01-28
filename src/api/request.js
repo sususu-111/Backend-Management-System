@@ -22,12 +22,12 @@ service.interceptors.request.use(
 // 响应拦截器
 service.interceptors.response.use(
   (res) => {
-    const { data, code, msg } = res.data
+    const { data, code, msg, message } = res.data
     if (code === 200) {
       return data
     } else {
-      ElMessage.error(msg || '请求失败，请稍后重试')
-      return Promise.reject(msg || '请求失败，请稍后重试')
+      ElMessage.error(message || msg || '请求失败，请稍后重试')
+      return Promise.reject(message || msg || '请求失败，请稍后重试')
     }
   },
   (error) => {

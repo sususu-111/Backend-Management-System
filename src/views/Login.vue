@@ -1,15 +1,19 @@
 <script setup>
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
+import { getMenu } from '@/api/permission'
+import { useAllDataStore } from '../stores'
 
 const router = useRouter()
+const store = useAllDataStore()
+// 登录表单实例对象
 const formRef = ref(null)
+// 登录表单数据
 const loginForm = reactive({
   username: '',
   password: '',
   agree: false,
 })
-
 // 表单校验规则
 const rules = reactive({
   username: [
@@ -22,16 +26,33 @@ const rules = reactive({
   ],
 })
 
+// 阻止空格键输入
+const preventSpace = (event) => {
+  if (event.key === ' ' || event.keyCode === 32) {
+    event.preventDefault()
+  }
+}
+
+// 登录操作
 const handleLogin = () => {
-  formRef.value.validate((valid) => {
+  formRef.value.validate(async (valid) => {
     if (valid) {
       // 表单验证通过，执行登录逻辑
-      console.log('登录表单数据:', loginForm)
-      // 这里可以添加登录验证逻辑
-      // 登录成功后跳转
-      // router.push('/dashboard')
+      // 这里已经在request.js中配置了函数，请求不成功不会走这里，会直接被拦截处理
+      const res = await getMenu(loginForm)
+      // 登录成功后，将菜单列表及token更新到全局状态管理中
+      store.updateMenuList(res.menuList)
+      store.state.token = res.token
+      ElMessage.success('登录成功')
+      // 处理菜单路由
+      store.addMenu(router)
+      // 登录成功后跳转到首页
+      setTimeout(() => {
+        router.push('/')
+      }, 600)
     } else {
-      console.log('表单验证失败')
+      // 表单验证失败
+      ElMessage.error('账号或密码错误')
       return false
     }
   })
@@ -59,6 +80,7 @@ const handleLogin = () => {
               placeholder="请输入账号"
               prefix-icon="User"
               clearable
+              @keydown="preventSpace"
             />
           </el-form-item>
           <el-form-item prop="password">
@@ -68,6 +90,7 @@ const handleLogin = () => {
               placeholder="请输入密码"
               prefix-icon="Lock"
               clearable
+              @keydown="preventSpace"
               @keyup.enter="handleLogin"
             />
           </el-form-item>
