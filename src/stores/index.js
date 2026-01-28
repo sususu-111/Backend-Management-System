@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 
 function initState() {
   return {
@@ -22,6 +22,18 @@ function initState() {
 }
 export const useAllDataStore = defineStore('allData', () => {
   const state = ref(initState())
+
+  // 监听state变化，将变化后的数据存储到localStorage中
+  watch(
+    state,
+    (newObj) => {
+      // token为空时，不执行后续操作
+      if (!newObj.token) return
+      // 登录成功后，将state中的数据存储到localStorage中
+      localStorage.setItem('store', JSON.stringify(newObj))
+    },
+    { deep: true },
+  )
 
   // tag标签的展示
   function selectMenu(val) {
@@ -47,7 +59,18 @@ export const useAllDataStore = defineStore('allData', () => {
   }
 
   // 处理菜单路由 实现权限控制
-  function addMenu(router) {
+  function addMenu(router, type) {
+    // 刷新页面时，从localStorage中获取数据，更新state
+    if (type === 'refresh') {
+      // 如果localStorage中存在数据，将其更新到state中
+      if (JSON.parse(localStorage.getItem('store'))) {
+        state.value = JSON.parse(localStorage.getItem('store'))
+        // 刷新页面时，将路由列表清空 避免路由重复
+        state.value.routerList = []
+      } else {
+        return
+      }
+    }
     const menu = state.value.menuList
     /**
      * 使用Vite的import.meta.glob方法批量导入../views/目录下所有.vue文件
@@ -87,7 +110,6 @@ export const useAllDataStore = defineStore('allData', () => {
     })
     // 清空之前的路由配置 避免路由累积
     state.value.routerList = []
-    console.log(router.getRoutes())
     let routers = router.getRoutes()
     // 遍历已有的路由，删除非main和login的路由
     routers.forEach((item) => {

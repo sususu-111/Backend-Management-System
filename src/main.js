@@ -8,10 +8,17 @@ import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import { createPinia } from 'pinia'
 // 引入mockjs
 import '@/api/mockData/mock.js'
+import { useAllDataStore } from '@/stores'
 
 const pinia = createPinia()
 const app = createApp(App)
 app.use(pinia)
+
+// 调用addMenu函数，将路由列表添加到store中
+const store = useAllDataStore()
+// 刷新页面时，从localStorage中获取数据，更新state
+store.addMenu(router, 'refresh')
+
 app.use(router).mount('#app')
 // 注册全部icons图标
 for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
