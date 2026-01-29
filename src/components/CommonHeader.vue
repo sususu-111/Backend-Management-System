@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useAllDataStore } from '../stores'
 import { useRouter } from 'vue-router'
 
@@ -16,6 +17,7 @@ const logout = () => {
   ElMessage.success('已退出登录状态')
   router.push('/login')
 }
+const current = computed(() => store.state.currentMenu)
 </script>
 
 <template>
@@ -31,6 +33,9 @@ const logout = () => {
       <!-- 面包屑 -->
       <el-breadcrumb separator="/" class="bread">
         <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+        <el-breadcrumb-item v-if="current" :to="current.path">
+          {{ current.label }}
+        </el-breadcrumb-item>
       </el-breadcrumb>
     </div>
     <!-- 右侧 用户信息及其他操作 -->
@@ -44,7 +49,14 @@ const logout = () => {
             <el-dropdown-item>首页</el-dropdown-item>
             <el-dropdown-item>个人中心</el-dropdown-item>
             <el-dropdown-item>修改密码</el-dropdown-item>
-            <el-dropdown-item>项目地址</el-dropdown-item>
+            <el-dropdown-item>
+              <a
+                href="https://gitee.com/susuleilei/project_BMS"
+                target="_blank"
+              >
+                项目地址
+              </a>
+            </el-dropdown-item>
             <el-dropdown-item divided @click="logout">
               退出登录
             </el-dropdown-item>

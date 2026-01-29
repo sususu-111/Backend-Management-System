@@ -40,6 +40,8 @@ export const useAllDataStore = defineStore('allData', () => {
     if (val.name === 'home') {
       state.value.currentMenu = null
     } else {
+      // 点击非首页菜单时，将当前菜单赋值给currentMenu
+      state.value.currentMenu = val
       // 当前页面不是首页的情况
       // 判断val是否在tags中，不在则推入数组
       let index = state.value.tags.findIndex((item) => item.name === val.name)
