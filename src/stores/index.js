@@ -83,29 +83,20 @@ export const useAllDataStore = defineStore('allData', () => {
 
     // 遍历菜单列表，处理子路由
     menu.forEach((item) => {
-      try {
-        if (item.children) {
-          item.children.forEach((val) => {
-            let url = `../views/${val.url}.vue`
-            if (module[url]) {
-              // 处理动态导入的组件  路由就知道要渲染哪个组件
-              val.component = module[url]
-              routeArr.push(val)
-            } else {
-              console.warn(`组件路径不存在: ${url}`)
-            }
-          })
-        } else {
-          let url = `../views/${item.url}.vue`
+      if (item.children) {
+        item.children.forEach((val) => {
+          let url = `../views/${val.url}.vue`
           if (module[url]) {
-            item.component = module[url]
-            routeArr.push(item)
-          } else {
-            console.warn(`组件路径不存在: ${url}`)
+            // 处理动态导入的组件  路由就知道要渲染哪个组件
+            val.component = module[url]
+            // 我们只需要为item.children中的菜单添加路由，所以我们把它解构出来
+            routeArr.push(...item.children)
           }
-        }
-      } catch (error) {
-        console.error('处理路由时出错:', error)
+        })
+      } else {
+        let url = `../views/${item.url}.vue`
+        item.component = module[url]
+        routeArr.push(item)
       }
     })
     // 清空之前的路由配置 避免路由累积
@@ -113,26 +104,26 @@ export const useAllDataStore = defineStore('allData', () => {
     let routers = router.getRoutes()
     // 遍历已有的路由，删除非main和login的路由
     routers.forEach((item) => {
-      if (item.name === 'main' || item.name === 'login') {
-        // 保留main和login路由 不删除
+      if (
+        item.name === 'main' ||
+        item.name === 'login' ||
+        item.name === '404'
+      ) {
+        // 保留main login 404路由 不删除
         return
       } else {
-        router.removeRoute(item.name)
+        if (router.hasRoute(item.name)) router.removeRoute(item.name)
       }
     })
     // 遍历处理后的路由数组，添加到路由实例中
     routeArr.forEach((item) => {
-      try {
-        const routeInfo = router.addRoute('main', item)
-        state.value.routerList.push(routeInfo)
-      } catch (error) {
-        console.error('添加路由时出错:', error)
-      }
+      const routeInfo = router.addRoute('main', item)
+      state.value.routerList.push(routeInfo)
     })
   }
 
   // 清空路由列表 并重置state为初始状态
-  function clean() {
+  function clearn() {
     // 清空路由列表
     state.value.routerList.forEach((item) => {
       // 调用路由实例的removeRoute方法删除路由
@@ -143,5 +134,5 @@ export const useAllDataStore = defineStore('allData', () => {
     })
   }
 
-  return { state, selectMenu, updateTags, updateMenuList, addMenu, clean }
+  return { state, selectMenu, updateTags, updateMenuList, addMenu, clearn }
 })

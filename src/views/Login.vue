@@ -43,6 +43,9 @@ const handleLogin = () => {
       // 登录成功后，将菜单列表及token更新到全局状态管理中
       store.updateMenuList(res.menuList)
       store.state.token = res.token
+      // 同时将token保存到localStorage，确保路由守卫能获取到
+      localStorage.setItem('token', res.token)
+
       ElMessage.success('登录成功')
       // 处理菜单路由
       store.addMenu(router)
@@ -91,7 +94,6 @@ const handleLogin = () => {
               prefix-icon="Lock"
               clearable
               @keydown="preventSpace"
-              @keyup.enter="handleLogin"
             />
           </el-form-item>
           <el-form-item class="agreement-item">

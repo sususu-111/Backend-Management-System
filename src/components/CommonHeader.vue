@@ -12,7 +12,7 @@ const store = useAllDataStore()
 const router = useRouter()
 const logout = () => {
   // 调用清理路由方法
-  store.clean()
+  store.clearn()
   ElMessage.success('已退出登录状态')
   router.push('/login')
 }
