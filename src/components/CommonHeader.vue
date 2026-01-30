@@ -2,10 +2,7 @@
 import { computed } from 'vue'
 import { useAllDataStore } from '../stores'
 import { useRouter } from 'vue-router'
-
-const getImageUrl = (user: string) => {
-  return new URL(`../assets/images/${user}.png`, import.meta.url).href
-}
+import { getImageUrl } from '@/utils/getImageUrl'
 
 const store = useAllDataStore()
 
@@ -15,7 +12,9 @@ const logout = () => {
   // 调用清理路由方法
   store.clearn()
   ElMessage.success('已退出登录状态')
-  router.push('/login')
+  setTimeout(() => {
+    router.replace('/login')
+  }, 100)
 }
 const current = computed(() => store.state.currentMenu)
 </script>

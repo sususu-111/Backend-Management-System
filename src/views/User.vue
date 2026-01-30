@@ -1,6 +1,7 @@
 <script setup>
-import { ref, reactive, onMounted, nextTick } from 'vue'
+import { ref, reactive, onMounted, nextTick, watch } from 'vue'
 import { getUserAPI, delUserAPI, addUserAPI, editUserAPI } from '../api/user'
+import { debounce } from '@/utils/debounce'
 
 // 表单标题数据
 const tableLabel = reactive([
@@ -39,6 +40,9 @@ const getUserData = async () => {
     ...item,
   }))
   config.total = res.count
+  if (userList.value.length === 0) {
+    ElMessage({ message: '暂无用户数据', type: 'info' })
+  }
 }
 
 // 搜索框数据
@@ -53,10 +57,20 @@ const config = reactive({
 })
 
 // 搜索框查询处理函数
-const handleSearch = () => {
+const handleSearch = debounce(() => {
   config.name = formInline.keyWords
+  config.page = 1
   getUserData()
-}
+}, 300)
+
+// 监听搜索框变化
+watch(
+  () => formInline.keyWords,
+  debounce((newObj) => {
+    config.name = formInline.keyWords
+    getUserData()
+  }, 300),
+)
 
 // 分页相关
 const pageChange = (page) => {
@@ -64,17 +78,150 @@ const pageChange = (page) => {
   getUserData()
 }
 
+// 存储删除用户相关状态
+const deleteState = reactive({
+  deletedUser: null, // 被删除的用户
+  originalList: [], // 删除前的用户列表
+  timer: null, // 撤销计时器
+  timeout: 5000, // 撤销时间限制（5秒）
+  manualClose: true, // 是否禁用撤销删除操作标志
+})
+
+// 回收站相关数据
+const recycleList = reactive({
+  user: null, // 当前选中的用户
+  userList: [], // 回收站用户列表
+  isShow: false, // 是否显示回收站页面
+})
+
 // 删除用户
 const delUser = (val) => {
-  ElMessageBox.confirm('确定要删除该用户吗？', 'Warning', {
+  ElMessageBox.confirm(`确定要删除用户 '${val.name}' 吗？`, 'Warning', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(async () => {
+    // 保存删除前的状态
+    deleteState.deletedUser = { ...val }
+    deleteState.originalList = [...userList.value]
+
+    // 存储删除前的用户数据 可用于回收站操作
+    recycleList.user = deleteState.deletedUser
+
+    // 执行删除操作
     await delUserAPI({ id: val.id })
-    ElMessage({ message: '删除成功', type: 'success' })
-    // 删除成功再次获取用户列表数据
-    await getUserData()
+
+    // 显示可撤销的提示消息
+    ElMessage({
+      message: `用户 '${val.name}' 已被删除, 5 秒内点击撤销按钮进行回退`,
+      type: 'success',
+      duration: deleteState.timeout,
+    })
+
+    // 开启撤销删除按钮
+    deleteState.manualClose = false
+
+    // 设置撤销计时器
+    deleteState.timer = setTimeout(() => {
+      // 超时后重置删除状态
+      cleanupDeleteState()
+      // 将删除的用户信息添加进回收站
+      recycleList.userList.push(recycleList.user)
+      // 并将recycleList.userList存储到本地
+      localStorage.setItem('recycleList', JSON.stringify(recycleList.userList))
+    }, deleteState.timeout)
+
+    // 删除成功后，重置到第一页并获取数据
+    config.page = 1
+    getUserData()
+  })
+}
+
+// 撤销删除操作
+const undoDelete = async () => {
+  if (!deleteState.deletedUser) {
+    ElMessage.warning('撤销操作超时')
+    return
+  }
+
+  try {
+    // 清除撤销计时器
+    if (deleteState.timer) {
+      clearTimeout(deleteState.timer)
+      deleteState.timer = null
+    }
+
+    // 恢复用户数据
+    await addUserAPI(deleteState.deletedUser)
+
+    ElMessage.success(`已撤销对用户 '${deleteState.deletedUser.name}' 的删除 `)
+
+    // 重置删除状态
+    cleanupDeleteState()
+    // 清空存储删除前的用户数据 不添加进回收站
+    recycleList.user = null
+    recycleList.isAdd = false
+
+    // 刷新数据
+    getUserData()
+  } catch (error) {
+    ElMessage.error('撤销删除失败，请重试')
+  }
+}
+
+// 重置删除状态方法
+const cleanupDeleteState = () => {
+  deleteState.deletedUser = null
+  deleteState.originalList = []
+  deleteState.manualClose = true
+}
+
+// 从回收站中恢复用户数据
+const handleRecover = async (val) => {
+  console.log(val)
+  ElMessageBox.confirm(`确定要恢复用户 '${val.name}' 吗？`, 'Warning', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+  }).then(async () => {
+    // 执行恢复操作(添加用户)
+    await addUserAPI(val)
+
+    // 从回收站中删除用户数据
+    const index = recycleList.userList.indexOf(val)
+    if (index !== -1) {
+      recycleList.userList.splice(index, 1)
+    }
+
+    // 显示成功消息
+    ElMessage.success(`用户 '${val.name}' 数据已恢复`)
+
+    // 重新刷新数据
+    getUserData()
+  })
+}
+
+// 从回收站中永久删除用户数据
+const handleDelUser = (val) => {
+  ElMessageBox.confirm(
+    `确定要永久删除用户 '${val.name}' 这一条数据吗？`,
+    'Warning',
+    {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'error',
+    },
+  ).then(() => {
+    // 执行删除操作
+
+    // 从回收站中删除用户数据
+    const index = recycleList.value.userList.indexOf(val)
+    if (index !== -1) {
+      recycleList.value.userList.splice(index, 1)
+    }
+
+    // 显示成功消息
+    ElMessage.success(`用户 "${val.name}" 已永久删除`)
   })
 }
 
@@ -98,11 +245,12 @@ const rules = reactive({
 // 用户表单实例对象
 const userForm = ref(null)
 
-// 关闭表单弹框
+// 关闭表单/回收站弹框
 const handleCancel = () => {
+  recycleList.isShow = false
   dialogVisible.value = false
-  // 重置表单信息
-  userForm.value.resetFields()
+  // 重置表单信息 使用可选链操作符避免空指针异常
+  userForm.value?.resetFields()
 }
 
 // 提交表单信息(添加/编辑用户)
@@ -120,8 +268,12 @@ const onSubmit = () => {
       }
       // 接口调用成功时更新数据并关闭表单
       if (res) {
+        ElMessage.success(
+          action.value === 'add'
+            ? `添加用户 '${formUser.name}' 成功`
+            : `修改用户 '${formUser.name}' 成功`,
+        )
         handleCancel()
-        ElMessage.success(action.value === 'add' ? '添加成功' : '修改成功')
         getUserData()
       }
     } else {
@@ -146,44 +298,87 @@ const handleAdd = () => {
   dialogVisible.value = true
 }
 
+// 表格序号
+const indexMethod = (index) => {
+  return (config.page - 1) * 10 + index + 1
+}
+
 onMounted(() => {
   getUserData()
+  // 从本地存储（模拟从服务器）获取回收站数据
+  recycleList.userList = JSON.parse(localStorage.getItem('recycleList')) || []
 })
 </script>
 
 <template>
   <!-- 头部——搜索框 -->
   <div class="user-header">
-    <el-button type="primary" @click="handleAdd">新增</el-button>
-    <el-form :inline="true" :model="formInline">
-      <el-form-item>
-        <el-input
-          placeholder="请输入要搜索的用户名"
-          v-model="formInline.keyWords"
-        ></el-input>
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" @click="handleSearch">搜索</el-button>
-      </el-form-item>
-    </el-form>
+    <div class="left">
+      <el-button type="primary" @click="handleAdd" class="addBtn">
+        新增
+      </el-button>
+      <el-badge :value="recycleList.userList.length">
+        <el-button
+          type="info"
+          @click="recycleList.isShow = true"
+          class="handleRecycle"
+        >
+          回收站
+        </el-button>
+      </el-badge>
+    </div>
+    <div class="right">
+      <el-button
+        type="warning"
+        @click="undoDelete"
+        class="undoDelBtn"
+        :disabled="deleteState.manualClose"
+      >
+        撤销删除
+      </el-button>
+      <el-form :inline="true" :model="formInline" class="search-form">
+        <el-form-item>
+          <el-input
+            placeholder="请输入要搜索的用户名"
+            v-model="formInline.keyWords"
+          />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="handleSearch">搜索</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
   </div>
   <!-- 中部——用户列表 -->
   <div class="table">
     <el-table :data="userList" style="width: 100%">
       <el-table-column
-        fixed
+        align="center"
+        fixed="left"
+        type="index"
+        :index="indexMethod"
+        label="序号"
+        :width="80"
+      />
+      <el-table-column
         v-for="item in tableLabel"
+        align="center"
         :key="item.prop"
         :prop="item.prop"
         :label="item.label"
         :width="item.width ? item.width : 125"
       />
-      <el-table-column label="操作">
+      <el-table-column label="操作" align="center" fixed="right">
         <template #default="scope">
-          <el-button type="primary" size="small" @click="handleEdit(scope.row)"
-            >编辑</el-button
+          <el-button type="primary" size="small" @click="handleEdit(scope.row)">
+            编辑
+          </el-button>
+          <el-button
+            type="danger"
+            size="small"
+            @click="delUser(scope.row)"
+            :disabled="!deleteState.manualClose"
           >
-          <el-button type="danger" size="small" @click="delUser(scope.row)">
             删除
           </el-button>
         </template>
@@ -193,11 +388,14 @@ onMounted(() => {
     <el-pagination
       class="pager"
       background
-      layout="prev, pager, next"
-      size="small"
+      layout="prev, pager, next,slot"
       :total="config.total"
       @current-change="pageChange"
-    />
+    >
+      <template #default>
+        <span>共 {{ config.total }} 条数据</span>
+      </template>
+    </el-pagination>
   </div>
   <!-- 新增/编辑用户弹框 -->
   <el-dialog
@@ -256,6 +454,52 @@ onMounted(() => {
       </el-row>
     </el-form>
   </el-dialog>
+  <!-- 回收站用户列表 -->
+  <el-dialog
+    v-model="recycleList.isShow"
+    title="回收站数据列表"
+    width="50%"
+    :before-close="handleCancel"
+  >
+    <el-table :data="recycleList.userList" style="width: 100%" height="500px">
+      <el-table-column
+        align="center"
+        fixed="left"
+        type="index"
+        :index="indexMethod"
+        label="序号"
+        :width="80"
+      />
+      <el-table-column
+        v-for="item in tableLabel"
+        align="center"
+        :key="item.prop"
+        :prop="item.prop"
+        :label="item.label"
+        :width="100"
+      />
+      <el-table-column label="操作" align="center" fixed="right">
+        <template #default="scope">
+          <!-- 恢复用户数据按钮 -->
+          <el-button
+            type="primary"
+            size="small"
+            @click="handleRecover(scope.row)"
+          >
+            恢复
+          </el-button>
+          <!-- 永久删除用户数据按钮 -->
+          <el-button
+            type="danger"
+            size="small"
+            @click="handleDelUser(scope.row)"
+          >
+            删除
+          </el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+  </el-dialog>
 </template>
 
 <style lang="less" scoped>
@@ -264,6 +508,16 @@ onMounted(() => {
   justify-content: space-between;
   .el-form-item {
     margin-right: 10px;
+  }
+  .right {
+    display: flex;
+    justify-content: flex-end;
+    .undoDelBtn {
+      margin-right: 10px;
+    }
+  }
+  .handleRecycle {
+    margin-left: 10px;
   }
 }
 .table {

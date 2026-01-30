@@ -1,13 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref, reactive, onUnmounted } from 'vue'
 import { getTableAPI, getCountAPI, getChartAPI } from '../api/home'
+import { getImageUrl } from '@/utils/getImageUrl'
 // 引入echarts
 import * as echarts from 'echarts'
-
-// 获取用户图片路径
-const getImageUrl = (user: string) => {
-  return new URL(`../assets/images/${user}.png`, import.meta.url).href
-}
 
 // 表格数据
 const tableData = ref([])

@@ -130,10 +130,14 @@ export const useAllDataStore = defineStore('allData', () => {
     state.value.routerList.forEach((item) => {
       // 调用路由实例的removeRoute方法删除路由
       if (item) item()
-      // 重置state为初始状态
-      state.value = initState()
-      localStorage.removeItem('store')
     })
+
+    // 重置state为初始状态
+    state.value = initState()
+    localStorage.removeItem('store')
+
+    // 清空路由列表
+    state.value.routerList = []
   }
 
   return { state, selectMenu, updateTags, updateMenuList, addMenu, clearn }
