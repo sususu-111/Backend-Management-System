@@ -2,91 +2,95 @@
 import { addUserAPI } from '@/api/user'
 
 // 定义props接收父组件传递的数据
-const props = defineProps(['recycleList', 'tableLabel', 'indexMethod'])
+const props = defineProps([
+  'recycleList',
+  'tableLabel',
+  'indexMethod',
+  'getUserData',
+  'handleCancel',
+])
 
-// 定义emit事件触发父组件方法
-const emit = defineEmits(['getUserData'])
+// 定义emit用于向父组件传递事件
+const emit = defineEmits(['update-recycle-list'])
 
 // 从回收站中永久删除用户数据
 const handleDelUser = (val) => {
-  try{
-  ElMessageBox.confirm(
-    `确定要永久删除用户 '${val.name}' 这一条数据吗？`,
-    'Warning',
-    {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'error',
-    },
-  ).then(() => {
-    // 从回收站中删除用户数据
-    const index = props.recycleList.userList.indexOf(val)
-    if (index !== -1) {
-      props.recycleList.userList.splice(index, 1)
-      ElMessage.success(`用户 '${val.name}' 已永久删除`)
-    } else {
-      ElMessage.error(`用户 '${val.name}' 不存在`)
-    }
-  })
-} catch (error) {
+  try {
+    ElMessageBox.confirm(
+      `确定要永久删除用户 '${val.name}' 这一条数据吗？`,
+      'Warning',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'error',
+      },
+    ).then(() => {
+      // 从回收站中删除用户数据
+      const index = props.recycleList.userList.indexOf(val)
+      if (index !== -1) {
+        // 通知父组件更新数据列表
+        emit('update-recycle-list', index)
+        ElMessage.success(`用户 '${val.name}' 数据已永久删除`)
+      } else {
+        ElMessage.error(`用户 '${val.name}' 不存在`)
+      }
+    })
+  } catch (error) {
     ElMessage.error(error.message || '删除用户失败，请重试')
   }
 }
 
 // 从回收站中恢复用户数据
 const handleRecover = async (val) => {
-  try{
-  ElMessageBox.confirm(`确定要恢复用户 '${val.name}' 吗？`, 'Warning', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning',
-  }).then(async () => {
-    // 执行恢复操作(添加用户)
-    await addUserAPI(val)
+  try {
+    ElMessageBox.confirm(`确定要恢复用户 '${val.name}' 吗？`, 'Warning', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    }).then(async () => {
+      // 执行恢复操作(添加用户)
+      await addUserAPI(val)
 
-    // 从回收站中删除用户数据
-    const index = props.recycleList.userList.indexOf(val)
-    if (index !== -1) {
-      props.recycleList.userList.splice(index, 1)
-      ElMessage.success(`用户 '${val.name}' 数据已恢复`)
-      emit('getUserData')
-    } else {
-      ElMessage.error(`用户 '${val.name}' 不存在`)
-    }
-  })
-} catch (error) {
+      // 从回收站中删除用户数据
+      const index = props.recycleList.userList.indexOf(val)
+      if (index !== -1) {
+        // 通知父组件更新数据列表
+        emit('update-recycle-list', index)
+        ElMessage.success(`用户 '${val.name}' 数据已恢复`)
+        try {
+          // 调用父组件的方法更新数据列表
+          await props.getUserData()
+        } catch (error) {
+          ElMessage.error(error.message || '更新数据列表失败，请重试')
+        }
+      } else {
+        ElMessage.error(`用户 '${val.name}' 不存在`)
+      }
+    })
+  } catch (error) {
     ElMessage.error(error.message || '恢复用户失败，请重试')
   }
 }
 
 // 一键清空回收站数据
 const handleClearRecycle = () => {
-  try{
-  ElMessageBox.confirm('确定要清空回收站中的所有数据吗？', 'Warning', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'error',
-  }).then(() => {
-    // 清空回收站数据
-    props.recycleList.userList = []
-    // 显示成功消息
-    ElMessage.success('回收站数据已清空')
-    // 同时更新本地存储（模拟向服务器发送请求）
-    localStorage.setItem(
-      'recycleList',
-      JSON.stringify(props.recycleList.userList),
-    )
-    // 关闭回收站窗口
-    props.recycleList.isShow = false
-  })
-} catch (error) {
+  try {
+    ElMessageBox.confirm('确定要清空回收站中的所有数据吗？', 'Warning', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'error',
+    }).then(() => {
+      // 通知父组件清空回收站数据
+      emit('update-recycle-list', -1)
+      // 显示成功消息
+      ElMessage.success('回收站数据已清空')
+
+      // 关闭回收站窗口
+      handleCancel()
+    })
+  } catch (error) {
     ElMessage.error(error.message || '清空回收站失败，请重试')
   }
-}
-
-// 关闭回收站弹框
-const handleCancel = () => {
-  props.recycleList.isShow = false
 }
 </script>
 
@@ -94,7 +98,7 @@ const handleCancel = () => {
   <el-dialog
     v-model="recycleList.isShow"
     title="回收站数据列表"
-    :before-close="handleCancel"
+    :before-close="props.handleCancel"
   >
     <el-button
       type="danger"
