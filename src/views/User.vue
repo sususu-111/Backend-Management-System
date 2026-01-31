@@ -83,7 +83,7 @@ const deleteState = reactive({
   deletedUser: null, // 被删除的用户
   originalList: [], // 删除前的用户列表
   timer: null, // 撤销计时器
-  timeout: 5000, // 撤销时间限制（5秒）
+  timeout: 3000, // 撤销时间限制（3秒）
   manualClose: true, // 是否禁用撤销删除操作标志
 })
 
@@ -95,46 +95,68 @@ const recycleList = reactive({
 })
 
 // 删除用户
-const delUser = (val) => {
-  ElMessageBox.confirm(`确定要删除用户 '${val.name}' 吗？`, 'Warning', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning',
-  }).then(async () => {
-    // 保存删除前的状态
-    deleteState.deletedUser = { ...val }
-    deleteState.originalList = [...userList.value]
-
-    // 存储删除前的用户数据 可用于回收站操作
-    recycleList.user = deleteState.deletedUser
+const delUser = async (val, type) => {
+  // type不传默认为false 执行批量删除操作
+  if (type) {
+    console.log(val)
 
     // 执行删除操作
     await delUserAPI({ id: val.id })
 
-    // 显示可撤销的提示消息
-    ElMessage({
-      message: `用户 '${val.name}' 已被删除, 5 秒内点击撤销按钮进行回退`,
-      type: 'success',
-      duration: deleteState.timeout,
-    })
-
-    // 开启撤销删除按钮
-    deleteState.manualClose = false
-
-    // 设置撤销计时器
-    deleteState.timer = setTimeout(() => {
-      // 超时后重置删除状态
-      cleanupDeleteState()
-      // 将删除的用户信息添加进回收站
-      recycleList.userList.push(recycleList.user)
-      // 并将recycleList.userList存储到本地
-      localStorage.setItem('recycleList', JSON.stringify(recycleList.userList))
-    }, deleteState.timeout)
+    // 超时后重置删除状态
+    cleanupDeleteState()
+    // 将批量删除的用户信息添加进回收站
+    recycleList.userList.push(val)
+    // 并将recycleList.userList存储到本地
+    localStorage.setItem('recycleList', JSON.stringify(recycleList.userList))
 
     // 删除成功后，重置到第一页并获取数据
     config.page = 1
     getUserData()
-  })
+  } else {
+    ElMessageBox.confirm(`确定要删除用户 '${val.name}' 吗？`, 'Warning', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    }).then(async () => {
+      // 保存删除前的状态
+      deleteState.deletedUser = { ...val }
+      deleteState.originalList = [...userList.value]
+
+      // 存储删除前的用户数据 可用于回收站操作
+      recycleList.user = deleteState.deletedUser
+
+      // 执行删除操作
+      await delUserAPI({ id: val.id })
+
+      // 显示可撤销的提示消息
+      ElMessage({
+        message: `用户 '${val.name}' 已被删除, ${deleteState.timeout / 1000} 秒内点击撤销按钮进行回退`,
+        type: 'success',
+        duration: deleteState.timeout,
+      })
+
+      // 开启撤销删除按钮
+      deleteState.manualClose = false
+
+      // 设置撤销计时器
+      deleteState.timer = setTimeout(() => {
+        // 超时后重置删除状态
+        cleanupDeleteState()
+        // 将删除的用户信息添加进回收站
+        recycleList.userList.push(recycleList.user)
+        // 并将recycleList.userList存储到本地
+        localStorage.setItem(
+          'recycleList',
+          JSON.stringify(recycleList.userList),
+        )
+      }, deleteState.timeout)
+
+      // 删除成功后，重置到第一页并获取数据
+      config.page = 1
+      getUserData()
+    })
+  }
 }
 
 // 撤销删除操作
@@ -303,6 +325,44 @@ const indexMethod = (index) => {
   return (config.page - 1) * 10 + index + 1
 }
 
+// 批量操作相关数据
+const batchOperation = reactive({
+  selectedUsers: [], // 选中的用户
+  isShow: false, // 是否展示复选框按钮及全选框
+})
+
+// 批量操作用户数据
+const showBatchOperation = (val) => {
+  ElMessageBox.confirm(
+    `确定要批量删除选中的这 ${val.length} 条数据吗？`,
+    'Warning',
+    {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'error',
+    },
+  ).then(() => {
+    // 执行删除操作
+    val.forEach((item) => {
+      delUser(item, true)
+    })
+    // 清空选中的用户
+    batchOperation.selectedUsers = []
+    // 退出批量操作模式
+    batchOperation.isShow = false
+
+    ElMessage.success(`已成功删除 ${val.length} 条数据`)
+  })
+}
+
+// 取消批量操作
+const handleCancelBatch = () => {
+  // 隐藏复选框按钮及全选框
+  batchOperation.isShow = false
+  // 清空选中的用户
+  batchOperation.selectedUsers = []
+}
+
 onMounted(() => {
   getUserData()
   // 从本地存储（模拟从服务器）获取回收站数据
@@ -314,10 +374,28 @@ onMounted(() => {
   <!-- 头部——搜索框 -->
   <div class="user-header">
     <div class="left">
-      <el-button type="primary" @click="handleAdd" class="addBtn">
+      <!-- 新增用户按钮 -->
+      <el-button
+        v-show="!batchOperation.isShow"
+        type="primary"
+        @click="handleAdd"
+        class="addBtn"
+      >
         新增
       </el-button>
-      <el-badge :value="recycleList.userList.length">
+      <!-- 批量操作按钮 -->
+      <el-button
+        v-show="!batchOperation.isShow"
+        type="danger"
+        @click="batchOperation.isShow = true"
+      >
+        批量操作
+      </el-button>
+      <!-- 回收站 -->
+      <el-badge
+        v-show="!batchOperation.isShow"
+        :value="recycleList.userList.length"
+      >
         <el-button
           type="info"
           @click="recycleList.isShow = true"
@@ -326,9 +404,23 @@ onMounted(() => {
           回收站
         </el-button>
       </el-badge>
+      <!-- 批量操作——删除/取消选中用户按钮 -->
+      <el-button
+        v-show="batchOperation.isShow"
+        type="danger"
+        @click="showBatchOperation(batchOperation.selectedUsers)"
+        :disabled="batchOperation.selectedUsers.length === 0"
+      >
+        删除选中用户({{ batchOperation.selectedUsers.length }})
+      </el-button>
+      <el-button @click="handleCancelBatch" v-show="batchOperation.isShow">
+        取消
+      </el-button>
     </div>
     <div class="right">
+      <!-- 撤销删除按钮 -->
       <el-button
+        v-show="!batchOperation.isShow"
         type="warning"
         @click="undoDelete"
         class="undoDelBtn"
@@ -336,6 +428,7 @@ onMounted(() => {
       >
         撤销删除
       </el-button>
+      <!-- 搜索框 -->
       <el-form :inline="true" :model="formInline" class="search-form">
         <el-form-item>
           <el-input
@@ -352,14 +445,29 @@ onMounted(() => {
   <!-- 中部——用户列表 -->
   <div class="table">
     <el-table :data="userList" style="width: 100%">
+      <!-- 复选框列 -->
       <el-table-column
+        v-if="batchOperation.isShow"
         align="center"
         fixed="left"
+        width="55"
+        label="全选"
+      >
+        <template #default="scope">
+          <el-checkbox-group v-model="batchOperation.selectedUsers">
+            <el-checkbox :value="scope.row" />
+          </el-checkbox-group>
+        </template>
+      </el-table-column>
+      <!-- 序号 -->
+      <el-table-column
+        align="center"
         type="index"
         :index="indexMethod"
         label="序号"
         :width="80"
       />
+      <!-- 用户信息列-->
       <el-table-column
         v-for="item in tableLabel"
         align="center"
@@ -368,12 +476,19 @@ onMounted(() => {
         :label="item.label"
         :width="item.width ? item.width : 125"
       />
+      <!-- 操作列 -->
       <el-table-column label="操作" align="center" fixed="right">
         <template #default="scope">
-          <el-button type="primary" size="small" @click="handleEdit(scope.row)">
+          <el-button
+            v-show="!batchOperation.isShow"
+            type="primary"
+            size="small"
+            @click="handleEdit(scope.row)"
+          >
             编辑
           </el-button>
           <el-button
+            v-show="!batchOperation.isShow"
             type="danger"
             size="small"
             @click="delUser(scope.row)"
@@ -384,19 +499,19 @@ onMounted(() => {
         </template>
       </el-table-column>
     </el-table>
-    <!-- 分页器 -->
-    <el-pagination
-      class="pager"
-      background
-      layout="prev, pager, next,slot"
-      :total="config.total"
-      @current-change="pageChange"
-    >
-      <template #default>
-        <span>共 {{ config.total }} 条数据</span>
-      </template>
-    </el-pagination>
   </div>
+  <!-- 分页器 -->
+  <el-pagination
+    class="pager"
+    background
+    layout="prev, pager, next,slot"
+    :total="config.total"
+    @current-change="pageChange"
+  >
+    <template #default>
+      <span>共 {{ config.total }} 条数据</span>
+    </template>
+  </el-pagination>
   <!-- 新增/编辑用户弹框 -->
   <el-dialog
     v-model="dialogVisible"
@@ -521,19 +636,18 @@ onMounted(() => {
   }
 }
 .table {
-  position: relative;
-  height: 520px;
-  .pager {
-    position: absolute;
-    right: 10px;
-    bottom: 30px;
-  }
+  height: 480px;
   .el-table {
     width: 100%;
-    height: 500px;
+    height: 480px;
   }
 }
 .select-clearn {
   display: flex;
+}
+.pager {
+  margin-top: 5px;
+  justify-content: flex-end;
+  right: 10px;
 }
 </style>
