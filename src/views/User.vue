@@ -34,15 +34,19 @@ const userList = ref([])
 
 // 获取用户列表数据
 const getUserData = async () => {
-  const res = await getUserAPI(config)
-  userList.value = res.list.map((item) => ({
-    // 处理用户性别
-    sexLabel: item.sex === 1 ? '男' : '女',
-    ...item,
-  }))
-  config.total = res.count
-  if (userList.value.length === 0) {
-    ElMessage({ message: '暂无用户数据', type: 'info' })
+  try {
+    const res = await getUserAPI(config)
+    userList.value = res.list.map((item) => ({
+      // 处理用户性别
+      sexLabel: item.sex === 1 ? '男' : '女',
+      ...item,
+    }))
+    config.total = res.count
+    if (userList.value.length === 0) {
+      ElMessage({ message: '暂无用户数据', type: 'info' })
+    }
+  } catch (error) {
+    ElMessage.error(error.message || '获取用户列表失败，请重试')
   }
 }
 
@@ -59,24 +63,36 @@ const config = reactive({
 
 // 搜索框查询处理函数
 const handleSearch = debounce(() => {
-  config.name = formInline.keyWords
-  config.page = 1
-  getUserData()
+  try {
+    config.name = formInline.keyWords
+    config.page = 1
+    getUserData()
+  } catch (error) {
+    ElMessage.error(error.message || '搜索用户列表失败，请重试')
+  }
 }, 300)
 
 // 监听搜索框变化
 watch(
   () => formInline.keyWords,
   debounce((newObj) => {
-    config.name = formInline.keyWords
-    getUserData()
+    try {
+      config.name = formInline.keyWords
+      getUserData()
+    } catch (error) {
+      ElMessage.error(error.message || '搜索用户列表失败，请重试')
+    }
   }, 300),
 )
 
 // 分页相关
 const pageChange = (page) => {
-  config.page = page
-  getUserData()
+  try {
+    config.page = page
+    getUserData()
+  } catch (error) {
+    ElMessage.error(error.message || '分页获取用户列表失败，请重试')
+  }
 }
 
 // 存储删除用户相关状态
@@ -97,64 +113,68 @@ const recycleList = reactive({
 
 // 删除用户
 const delUser = async (val, type) => {
-  // type不传默认为false 执行批量删除操作
-  if (type) {
-    // 执行删除操作
-    await delUserAPI({ id: val.id })
-
-    // 超时后重置删除状态
-    cleanupDeleteState()
-    // 将批量删除的用户信息添加进回收站
-    recycleList.userList.push(val)
-    // 并将recycleList.userList存储到本地
-    localStorage.setItem('recycleList', JSON.stringify(recycleList.userList))
-
-    // 删除成功后，重置到第一页并获取数据
-    config.page = 1
-    getUserData()
-  } else {
-    ElMessageBox.confirm(`确定要删除用户 '${val.name}' 吗？`, 'Warning', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-    }).then(async () => {
-      // 保存删除前的状态
-      deleteState.deletedUser = { ...val }
-      deleteState.originalList = [...userList.value]
-
-      // 存储删除前的用户数据 可用于回收站操作
-      recycleList.user = deleteState.deletedUser
-
+  try {
+    // type不传默认为false 执行批量删除操作
+    if (type) {
       // 执行删除操作
       await delUserAPI({ id: val.id })
 
-      // 显示可撤销的提示消息
-      ElMessage({
-        message: `用户 '${val.name}' 已被删除, ${deleteState.timeout / 1000} 秒内点击撤销按钮进行回退`,
-        type: 'success',
-        duration: deleteState.timeout,
-      })
-
-      // 开启撤销删除按钮
-      deleteState.manualClose = false
-
-      // 设置撤销计时器
-      deleteState.timer = setTimeout(() => {
-        // 超时后重置删除状态
-        cleanupDeleteState()
-        // 将删除的用户信息添加进回收站
-        recycleList.userList.push(recycleList.user)
-        // 并将recycleList.userList存储到本地
-        localStorage.setItem(
-          'recycleList',
-          JSON.stringify(recycleList.userList),
-        )
-      }, deleteState.timeout)
+      // 超时后重置删除状态
+      cleanupDeleteState()
+      // 将批量删除的用户信息添加进回收站
+      recycleList.userList.push(val)
+      // 并将recycleList.userList存储到本地
+      localStorage.setItem('recycleList', JSON.stringify(recycleList.userList))
 
       // 删除成功后，重置到第一页并获取数据
       config.page = 1
       getUserData()
-    })
+    } else {
+      ElMessageBox.confirm(`确定要删除用户 '${val.name}' 吗？`, 'Warning', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+      }).then(async () => {
+        // 保存删除前的状态
+        deleteState.deletedUser = { ...val }
+        deleteState.originalList = [...userList.value]
+
+        // 存储删除前的用户数据 可用于回收站操作
+        recycleList.user = deleteState.deletedUser
+
+        // 执行删除操作
+        await delUserAPI({ id: val.id })
+
+        // 显示可撤销的提示消息
+        ElMessage({
+          message: `用户 '${val.name}' 已被删除, ${deleteState.timeout / 1000} 秒内点击撤销按钮进行回退`,
+          type: 'success',
+          duration: deleteState.timeout,
+        })
+
+        // 开启撤销删除按钮
+        deleteState.manualClose = false
+
+        // 设置撤销计时器
+        deleteState.timer = setTimeout(() => {
+          // 超时后重置删除状态
+          cleanupDeleteState()
+          // 将删除的用户信息添加进回收站
+          recycleList.userList.push(recycleList.user)
+          // 并将recycleList.userList存储到本地
+          localStorage.setItem(
+            'recycleList',
+            JSON.stringify(recycleList.userList),
+          )
+        }, deleteState.timeout)
+
+        // 删除成功后，重置到第一页并获取数据
+        config.page = 1
+        getUserData()
+      })
+    }
+  } catch (error) {
+    ElMessage.error(error.message || '删除用户失败，请重试')
   }
 }
 
@@ -186,7 +206,7 @@ const undoDelete = async () => {
     // 刷新数据
     getUserData()
   } catch (error) {
-    ElMessage.error('撤销删除失败，请重试')
+    ElMessage.error(error.message || '撤销删除失败，请重试')
   }
 }
 
@@ -226,31 +246,35 @@ const handleCancel = () => {
 
 // 提交表单信息(添加/编辑用户)
 const onSubmit = () => {
-  // 进行表单校验规则判断
-  userForm.value.validate(async (validate) => {
-    if (validate) {
-      // 空数据接收接口返回结果
-      let res = null
-      // 判断是新增还是编辑
-      if (action.value === 'add') {
-        res = await addUserAPI(formUser)
+  try {
+    // 进行表单校验规则判断
+    userForm.value.validate(async (validate) => {
+      if (validate) {
+        // 空数据接收接口返回结果
+        let res = null
+        // 判断是新增还是编辑
+        if (action.value === 'add') {
+          res = await addUserAPI(formUser)
+        } else {
+          res = await editUserAPI(formUser)
+        }
+        // 接口调用成功时更新数据并关闭表单
+        if (res) {
+          ElMessage.success(
+            action.value === 'add'
+              ? `添加用户 '${formUser.name}' 成功`
+              : `修改用户 '${formUser.name}' 成功`,
+          )
+          handleCancel()
+          getUserData()
+        }
       } else {
-        res = await editUserAPI(formUser)
+        ElMessage.error('请输入正确的内容')
       }
-      // 接口调用成功时更新数据并关闭表单
-      if (res) {
-        ElMessage.success(
-          action.value === 'add'
-            ? `添加用户 '${formUser.name}' 成功`
-            : `修改用户 '${formUser.name}' 成功`,
-        )
-        handleCancel()
-        getUserData()
-      }
-    } else {
-      ElMessage.error('请输入正确的内容')
-    }
-  })
+    })
+  } catch (error) {
+    ElMessage.error(error.message || '提交表单信息失败，请重试')
+  }
 }
 
 // 编辑用户信息功能
@@ -282,26 +306,30 @@ const batchOperation = reactive({
 
 // 批量操作用户数据
 const showBatchOperation = (val) => {
-  ElMessageBox.confirm(
-    `确定要批量删除选中的这 ${val.length} 条数据吗？`,
-    'Warning',
-    {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'error',
-    },
-  ).then(() => {
-    // 执行删除操作
-    val.forEach((item) => {
-      delUser(item, true)
-    })
-    // 清空选中的用户
-    batchOperation.selectedUsers = []
-    // 退出批量操作模式
-    batchOperation.isShow = false
+  try {
+    ElMessageBox.confirm(
+      `确定要批量删除选中的这 ${val.length} 条数据吗？`,
+      'Warning',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'error',
+      },
+    ).then(() => {
+      // 执行删除操作
+      val.forEach((item) => {
+        delUser(item, true)
+      })
+      // 清空选中的用户
+      batchOperation.selectedUsers = []
+      // 退出批量操作模式
+      batchOperation.isShow = false
 
-    ElMessage.success(`已成功删除 ${val.length} 条数据`)
-  })
+      ElMessage.success(`已成功删除 ${val.length} 条数据`)
+    })
+  } catch (error) {
+    ElMessage.error(error.message || '批量操作失败，请重试')
+  }
 }
 
 // 取消批量操作

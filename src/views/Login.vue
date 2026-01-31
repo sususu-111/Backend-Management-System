@@ -35,27 +35,31 @@ const preventSpace = (event) => {
 
 // 登录操作
 const handleLogin = () => {
-  formRef.value.validate(async (valid) => {
-    if (valid) {
-      // 表单验证通过，执行登录逻辑
-      // 这里已经在request.js中配置了函数，请求不成功不会走这里，会直接被拦截处理
-      const res = await getMenu(loginForm)
-      // 登录成功后，将菜单列表及token更新到全局状态管理中
-      store.updateMenuList(res.menuList)
-      store.state.token = res.token
-      ElMessage.success('登录成功')
-      // 处理菜单路由
-      store.addMenu(router)
-      // 登录成功后跳转到首页
-      setTimeout(() => {
-        router.replace('/')
-      }, 600)
-    } else {
-      // 表单验证失败
-      ElMessage.error('账号或密码错误')
-      return false
-    }
-  })
+  try {
+    formRef.value.validate(async (valid) => {
+      if (valid) {
+        // 表单验证通过，执行登录逻辑
+        // 这里已经在request.js中配置了函数，请求不成功不会走这里，会直接被拦截处理
+        const res = await getMenu(loginForm)
+        // 登录成功后，将菜单列表及token更新到全局状态管理中
+        store.updateMenuList(res.menuList)
+        store.state.token = res.token
+        ElMessage.success('登录成功')
+        // 处理菜单路由
+        store.addMenu(router)
+        // 登录成功后跳转到首页
+        setTimeout(() => {
+          router.replace('/')
+        }, 600)
+      } else {
+        // 表单验证失败
+        ElMessage.error('账号或密码错误')
+        return false
+      }
+    })
+  } catch (error) {
+    ElMessage.error(error.message || '登录失败，请重试')
+  }
 }
 </script>
 

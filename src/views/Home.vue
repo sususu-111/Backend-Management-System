@@ -21,68 +21,80 @@ const videoEchart = ref(null)
 
 // 模拟获取表格数据
 const getTableData = async () => {
-  const res = await getTableAPI()
-  tableData.value = res.tableData
-  tableLabel.value = res.tableLabel
+  try {
+    const res = await getTableAPI()
+    tableData.value = res.tableData
+    tableLabel.value = res.tableLabel
+  } catch (error) {
+    ElMessage.error(error.message || '获取表格数据失败，请重试')
+  }
 }
 
 // 获取订单数据
 const getCountData = async () => {
-  const res = await getCountAPI()
-  countData.value = res
+  try {
+    const res = await getCountAPI()
+    countData.value = res
+  } catch (error) {
+    ElMessage.error(error.message || '获取订单数据失败，请重试')
+  }
 }
 
 // 获取echarts图表数据并创建echarts图表
 const getChartData = async () => {
-  const { orderData, userData, videoData } = await getChartAPI()
-  // 折线图赋值
-  xOptions.xAxis.data = orderData.date
-  xOptions.series = Object.keys(orderData.data[0]).map((val) => {
-    return {
-      name: val,
-      data: orderData.data.map((item) => item[val]),
-      type: 'line',
+  try {
+    const { orderData, userData, videoData } = await getChartAPI()
+    // 折线图赋值
+    xOptions.xAxis.data = orderData.date
+    xOptions.series = Object.keys(orderData.data[0]).map((val) => {
+      return {
+        name: val,
+        data: orderData.data.map((item) => item[val]),
+        type: 'line',
+      }
+    })
+    const firstEchart = echarts.init(orderEchart.value)
+    firstEchart.setOption(xOptions)
+
+    // 柱状图赋值
+    xOptions.xAxis.data = userData.map((item) => item.date)
+    xOptions.series = [
+      {
+        name: '新增用户',
+        data: userData.map((item) => item.new),
+        type: 'bar',
+      },
+      {
+        name: '活跃用户',
+        data: userData.map((item) => item.active),
+        type: 'bar',
+      },
+    ]
+    const secondEchart = echarts.init(userEchart.value)
+    secondEchart.setOption(xOptions)
+
+    // 饼状图赋值
+    pieOptions.series = [
+      {
+        data: videoData,
+        type: 'pie',
+      },
+    ]
+    const thirdEchart = echarts.init(videoEchart.value)
+    thirdEchart.setOption(pieOptions)
+
+    // 监听echarts图表大小的变化
+    observer.value = new ResizeObserver((e) => {
+      firstEchart.resize()
+      secondEchart.resize()
+      thirdEchart.resize()
+    })
+    // 容器存在时
+    if (orderEchart) {
+      observer.value.observe(orderEchart.value)
     }
-  })
-  const firstEchart = echarts.init(orderEchart.value)
-  firstEchart.setOption(xOptions)
-
-  // 柱状图赋值
-  xOptions.xAxis.data = userData.map((item) => item.date)
-  xOptions.series = [
-    {
-      name: '新增用户',
-      data: userData.map((item) => item.new),
-      type: 'bar',
-    },
-    {
-      name: '活跃用户',
-      data: userData.map((item) => item.active),
-      type: 'bar',
-    },
-  ]
-  const secondEchart = echarts.init(userEchart.value)
-  secondEchart.setOption(xOptions)
-
-  // 饼状图赋值
-  pieOptions.series = [
-    {
-      data: videoData,
-      type: 'pie',
-    },
-  ]
-  const thirdEchart = echarts.init(videoEchart.value)
-  thirdEchart.setOption(pieOptions)
-
-  // 监听echarts图表大小的变化
-  observer.value = new ResizeObserver((e) => {
-    firstEchart.resize()
-    secondEchart.resize()
-    thirdEchart.resize()
-  })
-  // 容器存在时
-  if (orderEchart) {
-    observer.value.observe(orderEchart.value)
+  } catch (error) {
+    ElMessage.error(error.message || '获取图表数据失败，请重试')
   }
 }
 

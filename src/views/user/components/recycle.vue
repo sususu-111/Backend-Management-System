@@ -9,6 +9,7 @@ const emit = defineEmits(['getUserData'])
 
 // 从回收站中永久删除用户数据
 const handleDelUser = (val) => {
+  try{
   ElMessageBox.confirm(
     `确定要永久删除用户 '${val.name}' 这一条数据吗？`,
     'Warning',
@@ -27,10 +28,14 @@ const handleDelUser = (val) => {
       ElMessage.error(`用户 '${val.name}' 不存在`)
     }
   })
+} catch (error) {
+    ElMessage.error(error.message || '删除用户失败，请重试')
+  }
 }
 
 // 从回收站中恢复用户数据
 const handleRecover = async (val) => {
+  try{
   ElMessageBox.confirm(`确定要恢复用户 '${val.name}' 吗？`, 'Warning', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
@@ -49,10 +54,14 @@ const handleRecover = async (val) => {
       ElMessage.error(`用户 '${val.name}' 不存在`)
     }
   })
+} catch (error) {
+    ElMessage.error(error.message || '恢复用户失败，请重试')
+  }
 }
 
 // 一键清空回收站数据
 const handleClearRecycle = () => {
+  try{
   ElMessageBox.confirm('确定要清空回收站中的所有数据吗？', 'Warning', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
@@ -70,6 +79,9 @@ const handleClearRecycle = () => {
     // 关闭回收站窗口
     props.recycleList.isShow = false
   })
+} catch (error) {
+    ElMessage.error(error.message || '清空回收站失败，请重试')
+  }
 }
 
 // 关闭回收站弹框
@@ -131,5 +143,3 @@ const handleCancel = () => {
     </el-table>
   </el-dialog>
 </template>
-
-<style lang="less" scoped></style>
