@@ -98,8 +98,6 @@ const recycleList = reactive({
 const delUser = async (val, type) => {
   // type不传默认为false 执行批量删除操作
   if (type) {
-    console.log(val)
-
     // 执行删除操作
     await delUserAPI({ id: val.id })
 
@@ -237,9 +235,9 @@ const handleDelUser = (val) => {
     // 执行删除操作
 
     // 从回收站中删除用户数据
-    const index = recycleList.value.userList.indexOf(val)
+    const index = recycleList.userList.indexOf(val)
     if (index !== -1) {
-      recycleList.value.userList.splice(index, 1)
+      recycleList.userList.splice(index, 1)
     }
 
     // 显示成功消息
@@ -361,6 +359,24 @@ const handleCancelBatch = () => {
   batchOperation.isShow = false
   // 清空选中的用户
   batchOperation.selectedUsers = []
+}
+
+// 一键清空回收站数据
+const handleClearRecycle = () => {
+  ElMessageBox.confirm('确定要清空回收站中的所有数据吗？', 'Warning', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'error',
+  }).then(() => {
+    // 清空回收站数据
+    recycleList.userList = []
+    // 显示成功消息
+    ElMessage.success('回收站数据已清空')
+    // 同时更新本地存储（模拟向服务器发送请求）
+    localStorage.setItem('recycleList', JSON.stringify(recycleList.userList))
+    // 关闭回收站窗口
+    recycleList.isShow = false
+  })
 }
 
 onMounted(() => {
@@ -573,9 +589,15 @@ onMounted(() => {
   <el-dialog
     v-model="recycleList.isShow"
     title="回收站数据列表"
-    width="50%"
     :before-close="handleCancel"
   >
+    <el-button
+      type="danger"
+      @click="handleClearRecycle"
+      :disabled="recycleList.userList.length === 0"
+    >
+      一键清空
+    </el-button>
     <el-table :data="recycleList.userList" style="width: 100%" height="500px">
       <el-table-column
         align="center"
