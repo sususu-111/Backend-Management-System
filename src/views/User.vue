@@ -2,6 +2,7 @@
 import { ref, reactive, onMounted, nextTick, watch } from 'vue'
 import { getUserAPI, delUserAPI, addUserAPI, editUserAPI } from '../api/user'
 import { debounce } from '@/utils/debounce'
+import Recycle from './user/components/recycle.vue'
 
 // 表单标题数据
 const tableLabel = reactive([
@@ -196,55 +197,6 @@ const cleanupDeleteState = () => {
   deleteState.manualClose = true
 }
 
-// 从回收站中恢复用户数据
-const handleRecover = async (val) => {
-  console.log(val)
-  ElMessageBox.confirm(`确定要恢复用户 '${val.name}' 吗？`, 'Warning', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning',
-  }).then(async () => {
-    // 执行恢复操作(添加用户)
-    await addUserAPI(val)
-
-    // 从回收站中删除用户数据
-    const index = recycleList.userList.indexOf(val)
-    if (index !== -1) {
-      recycleList.userList.splice(index, 1)
-    }
-
-    // 显示成功消息
-    ElMessage.success(`用户 '${val.name}' 数据已恢复`)
-
-    // 重新刷新数据
-    getUserData()
-  })
-}
-
-// 从回收站中永久删除用户数据
-const handleDelUser = (val) => {
-  ElMessageBox.confirm(
-    `确定要永久删除用户 '${val.name}' 这一条数据吗？`,
-    'Warning',
-    {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'error',
-    },
-  ).then(() => {
-    // 执行删除操作
-
-    // 从回收站中删除用户数据
-    const index = recycleList.userList.indexOf(val)
-    if (index !== -1) {
-      recycleList.userList.splice(index, 1)
-    }
-
-    // 显示成功消息
-    ElMessage.success(`用户 "${val.name}" 已永久删除`)
-  })
-}
-
 // 控制新增用户弹窗显示/隐藏
 const dialogVisible = ref(false)
 // 控制弹框标题名称
@@ -265,9 +217,8 @@ const rules = reactive({
 // 用户表单实例对象
 const userForm = ref(null)
 
-// 关闭表单/回收站弹框
+// 关闭表单弹框
 const handleCancel = () => {
-  recycleList.isShow = false
   dialogVisible.value = false
   // 重置表单信息 使用可选链操作符避免空指针异常
   userForm.value?.resetFields()
@@ -361,24 +312,6 @@ const handleCancelBatch = () => {
   batchOperation.selectedUsers = []
 }
 
-// 一键清空回收站数据
-const handleClearRecycle = () => {
-  ElMessageBox.confirm('确定要清空回收站中的所有数据吗？', 'Warning', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'error',
-  }).then(() => {
-    // 清空回收站数据
-    recycleList.userList = []
-    // 显示成功消息
-    ElMessage.success('回收站数据已清空')
-    // 同时更新本地存储（模拟向服务器发送请求）
-    localStorage.setItem('recycleList', JSON.stringify(recycleList.userList))
-    // 关闭回收站窗口
-    recycleList.isShow = false
-  })
-}
-
 onMounted(() => {
   getUserData()
   // 从本地存储（模拟从服务器）获取回收站数据
@@ -387,7 +320,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <!-- 头部——搜索框 -->
+  <!-- 头部 -->
   <div class="user-header">
     <div class="left">
       <!-- 新增用户按钮 -->
@@ -585,58 +518,13 @@ onMounted(() => {
       </el-row>
     </el-form>
   </el-dialog>
-  <!-- 回收站用户列表 -->
-  <el-dialog
-    v-model="recycleList.isShow"
-    title="回收站数据列表"
-    :before-close="handleCancel"
-  >
-    <el-button
-      type="danger"
-      @click="handleClearRecycle"
-      :disabled="recycleList.userList.length === 0"
-    >
-      一键清空
-    </el-button>
-    <el-table :data="recycleList.userList" style="width: 100%" height="500px">
-      <el-table-column
-        align="center"
-        fixed="left"
-        type="index"
-        :index="indexMethod"
-        label="序号"
-        :width="80"
-      />
-      <el-table-column
-        v-for="item in tableLabel"
-        align="center"
-        :key="item.prop"
-        :prop="item.prop"
-        :label="item.label"
-        :width="100"
-      />
-      <el-table-column label="操作" align="center" fixed="right">
-        <template #default="scope">
-          <!-- 恢复用户数据按钮 -->
-          <el-button
-            type="primary"
-            size="small"
-            @click="handleRecover(scope.row)"
-          >
-            恢复
-          </el-button>
-          <!-- 永久删除用户数据按钮 -->
-          <el-button
-            type="danger"
-            size="small"
-            @click="handleDelUser(scope.row)"
-          >
-            删除
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-  </el-dialog>
+  <!-- 回收站组件 -->
+  <recycle
+    :recycleList="recycleList"
+    :indexMethod="indexMethod"
+    :tableLabel="tableLabel"
+    @getUserData="getUserData"
+  />
 </template>
 
 <style lang="less" scoped>
