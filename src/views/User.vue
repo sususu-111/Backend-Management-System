@@ -312,10 +312,16 @@ const handleCancelBatch = () => {
   batchOperation.selectedUsers = []
 }
 
-onMounted(() => {
-  getUserData()
+// 打开回收站窗口
+const handleRecycle = () => {
   // 从本地存储（模拟从服务器）获取回收站数据
   recycleList.userList = JSON.parse(localStorage.getItem('recycleList')) || []
+
+  recycleList.isShow = true
+}
+
+onMounted(() => {
+  getUserData()
 })
 </script>
 
@@ -345,11 +351,7 @@ onMounted(() => {
         v-show="!batchOperation.isShow"
         :value="recycleList.userList.length"
       >
-        <el-button
-          type="info"
-          @click="recycleList.isShow = true"
-          class="handleRecycle"
-        >
+        <el-button type="info" @click="handleRecycle" class="handleRecycle">
           回收站
         </el-button>
       </el-badge>
