@@ -302,11 +302,6 @@ const handleUpdateRecycleList = (index) => {
   }
 }
 
-// 关闭回收站弹框
-const handleCancel = () => {
-  recycleList.isShow = false
-}
-
 onMounted(() => {
   getUserData()
   // 从本地存储（模拟从服务器）获取回收站数据
@@ -349,17 +344,16 @@ onMounted(() => {
         </el-button>
       </el-badge>
       <!-- 批量操作——删除/取消选中用户按钮 -->
-      <el-button
-        v-show="batchOperation.isShow"
-        type="danger"
-        @click="showBatchOperation(batchOperation.selectedUsers)"
-        :disabled="batchOperation.selectedUsers.length === 0"
-      >
-        删除选中用户({{ batchOperation.selectedUsers.length }})
-      </el-button>
-      <el-button @click="handleCancelBatch" v-show="batchOperation.isShow">
-        取消
-      </el-button>
+      <span v-show="batchOperation.isShow">
+        <el-button
+          type="danger"
+          @click="showBatchOperation(batchOperation.selectedUsers)"
+          :disabled="batchOperation.selectedUsers.length === 0"
+        >
+          删除选中用户({{ batchOperation.selectedUsers.length }})
+        </el-button>
+        <el-button @click="handleCancelBatch">取消</el-button>
+      </span>
     </div>
     <div class="right">
       <!-- 撤销删除按钮 -->
@@ -395,7 +389,6 @@ onMounted(() => {
         align="center"
         fixed="left"
         width="55"
-        label="全选"
       >
         <template #default="scope">
           <el-checkbox-group v-model="batchOperation.selectedUsers">
@@ -423,23 +416,23 @@ onMounted(() => {
       <!-- 操作列 -->
       <el-table-column label="操作" align="center" fixed="right">
         <template #default="scope">
-          <el-button
-            v-show="!batchOperation.isShow"
-            type="primary"
-            size="small"
-            @click="handleEdit(scope.row)"
-          >
-            编辑
-          </el-button>
-          <el-button
-            v-show="!batchOperation.isShow"
-            type="danger"
-            size="small"
-            @click="delUser(scope.row)"
-            :disabled="!deleteState.manualClose"
-          >
-            删除
-          </el-button>
+          <span v-show="!batchOperation.isShow">
+            <el-button
+              type="primary"
+              size="small"
+              @click="handleEdit(scope.row)"
+            >
+              编辑
+            </el-button>
+            <el-button
+              type="danger"
+              size="small"
+              @click="delUser(scope.row)"
+              :disabled="!deleteState.manualClose"
+            >
+              删除
+            </el-button>
+          </span>
         </template>
       </el-table-column>
     </el-table>
