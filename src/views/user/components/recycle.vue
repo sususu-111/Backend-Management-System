@@ -4,14 +4,19 @@ import { addUserAPI } from '@/api/user'
 // 定义props接收父组件传递的数据
 const props = defineProps([
   'recycleList',
+  'isShow',
   'tableLabel',
   'indexMethod',
   'getUserData',
-  'handleCancel',
 ])
 
 // 定义emit用于向父组件传递事件
-const emit = defineEmits(['update-recycle-list'])
+const emit = defineEmits(['update-recycle-list', 'update:isShow'])
+
+// 关闭回收站窗口
+const handleClose = () => {
+  emit('update:isShow', false)
+}
 
 // 从回收站中永久删除用户数据
 const handleDelUser = (val) => {
@@ -86,7 +91,7 @@ const handleClearRecycle = () => {
       ElMessage.success('回收站数据已清空')
 
       // 关闭回收站窗口
-      handleCancel()
+      handleClose()
     })
   } catch (error) {
     ElMessage.error(error.message || '清空回收站失败，请重试')
@@ -96,18 +101,22 @@ const handleClearRecycle = () => {
 
 <template>
   <el-dialog
-    v-model="recycleList.isShow"
+    :model-value="props.recycleList.isShow"
     title="回收站数据列表"
-    :before-close="props.handleCancel"
+    @close="handleClose"
   >
     <el-button
       type="danger"
       @click="handleClearRecycle"
-      :disabled="recycleList.userList.length === 0"
+      :disabled="props.recycleList.userList.length === 0"
     >
       一键清空
     </el-button>
-    <el-table :data="recycleList.userList" style="width: 100%" height="500px">
+    <el-table
+      :data="props.recycleList.userList"
+      style="width: 100%"
+      height="500px"
+    >
       <el-table-column
         align="center"
         fixed="left"
@@ -117,7 +126,7 @@ const handleClearRecycle = () => {
         :width="65"
       />
       <el-table-column
-        v-for="item in tableLabel"
+        v-for="item in props.tableLabel"
         align="center"
         :key="item.prop"
         :prop="item.prop"

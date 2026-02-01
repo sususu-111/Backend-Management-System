@@ -3,7 +3,15 @@ import { ref, reactive } from 'vue'
 import { addUserAPI, editUserAPI } from '@/api/user'
 
 // 定义props接收父组件传递过来的数据
-const props = defineProps(['dialogVisible', 'action', 'formUser','getUserData'])
+const props = defineProps([
+  'dialogVisible',
+  'action',
+  'formUser',
+  'getUserData',
+])
+
+// 定义emit触发事件
+const emit = defineEmits(['update:dialogVisible'])
 
 // 用户表单实例对象
 const userForm = ref(null)
@@ -19,9 +27,9 @@ const rules = reactive({
   addr: [{ required: true, message: '地址未填写' }],
 })
 
-// 关闭表单弹框
-const handleCancel = () => {
-  props.dialogVisible = false
+// 添加用户完成/点击取消 关闭表单弹框
+const updateDialogVisible = () => {
+  emit('update:dialogVisible', false)
   // 重置表单信息 使用可选链操作符避免空指针异常
   userForm.value?.resetFields()
 }
@@ -47,7 +55,7 @@ const onSubmit = () => {
               ? `添加用户 '${props.formUser.name}' 成功`
               : `修改用户 '${props.formUser.name}' 成功`,
           )
-          handleCancel()
+          emit('update:dialogVisible', false)
           try {
             // 调用父组件的方法更新数据列表
             await props.getUserData()
@@ -67,10 +75,10 @@ const onSubmit = () => {
 
 <template>
   <el-dialog
-    v-model="props.dialogVisible"
-    :title="action === 'add' ? '新增用户' : '编辑用户'"
+    :model-value="props.dialogVisible"
+    :title="props.action === 'add' ? '新增用户' : '编辑用户'"
     width="35%"
-    :before-close="handleCancel"
+    @close="updateDialogVisible"
   >
     <!--需要注意的是设置了:inline="true"，
 		会对el-select的样式造成影响，我们通过给他设置一个class=select-clearn
@@ -124,7 +132,9 @@ const onSubmit = () => {
       </el-row>
       <el-row style="justify-content: flex-end">
         <el-form-item>
-          <el-button type="primary" @click="handleCancel">取消</el-button>
+          <el-button type="primary" @click="updateDialogVisible">
+            取消</el-button
+          >
           <el-button type="primary" @click="onSubmit">确定</el-button>
         </el-form-item>
       </el-row>

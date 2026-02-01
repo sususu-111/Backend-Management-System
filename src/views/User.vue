@@ -1,13 +1,5 @@
 <script setup>
-import {
-  ref,
-  reactive,
-  onMounted,
-  watch,
-  nextTick,
-  provide,
-  getCurrentInstance,
-} from 'vue'
+import { ref, reactive, onMounted, watch, nextTick } from 'vue'
 import { getUserAPI, delUserAPI, addUserAPI } from '../api/user'
 import { debounce } from '@/utils/debounce'
 import Recycle from './user/components/recycle.vue'
@@ -466,7 +458,7 @@ onMounted(() => {
   </el-pagination>
   <!-- 新增/编辑用户弹框 -->
   <userInfo
-    :dialogVisible="dialogVisible"
+    v-model:dialogVisible="dialogVisible"
     :formUser="formUser"
     :action="action"
     :getUserData="getUserData"
@@ -475,11 +467,11 @@ onMounted(() => {
   <!-- 使用v-model 语法糖 简化 props + emits 的写法 -->
   <recycle
     :recycleList="recycleList"
+    v-model:isShow="recycleList.isShow"
     :indexMethod="indexMethod"
     :tableLabel="tableLabel"
     :getUserData="getUserData"
     @update-recycle-list="handleUpdateRecycleList"
-    :handleCancel="handleCancel"
   />
 </template>
 
